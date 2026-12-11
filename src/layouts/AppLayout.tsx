@@ -9,6 +9,7 @@ import {
   History,
   Info,
   Settings,
+  LifeBuoy,
   LogOut,
   Menu,
   X,
@@ -25,6 +26,7 @@ const NAV_ITEMS = [
   { to: '/graph', label: 'Intelligence Graph', icon: Orbit },
   { to: '/incidents', label: 'Incident History', icon: History },
   { to: '/about', label: 'About', icon: Info },
+  { to: '/support', label: 'Support', icon: LifeBuoy },
   { to: '/settings', label: 'Settings', icon: Settings },
 ];
 
@@ -64,7 +66,7 @@ export function AppLayout() {
           </div>
 
           <nav className="hidden lg:flex items-center gap-1">
-            {NAV_ITEMS.slice(0, 5).map(({ to, label }) => (
+            {NAV_ITEMS.slice(0, 6).map(({ to, label }) => (
               <NavLink
                 key={to}
                 to={to}

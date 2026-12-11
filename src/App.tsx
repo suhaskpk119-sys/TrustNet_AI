@@ -15,6 +15,7 @@ const IncidentHistory = lazy(() => import('@/pages/IncidentHistory'));
 const IncidentDetail = lazy(() => import('@/pages/IncidentDetail'));
 const About = lazy(() => import('@/pages/About'));
 const Settings = lazy(() => import('@/pages/Settings'));
+const Support = lazy(() => import('@/pages/Support'));
 
 function PageLoader() {
   return (
@@ -48,6 +49,7 @@ export default function App() {
                 <Route path="/incidents/:id" element={<IncidentDetail />} />
                 <Route path="/about" element={<About />} />
                 <Route path="/settings" element={<Settings />} />
+                <Route path="/support" element={<Support />} />
               </Route>
               <Route path="*" element={<Landing />} />
             </Routes>

@@ -1,8 +1,11 @@
 import { useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { Float } from '@react-three/drei';
+import { AdditiveBlending } from 'three';
 import type { Group, Mesh } from 'three';
 import { DriftingParticles, useIsMobile, prefersReducedMotion } from './shared';
+
+const BODY = { color: '#111c2e', metalness: 0.85, roughness: 0.32 } as const;
+const RAIL = { color: '#67e8f9', metalness: 0.7, roughness: 0.25 } as const;
 
 function Phone() {
   const group = useRef<Group>(null);
@@ -10,36 +13,38 @@ function Phone() {
   const reduced = prefersReducedMotion();
   const [phase, setPhase] = useState(0); // 0 scanning, 1 particle burst, 2 hologram
 
-  useFrame(({ clock }, delta) => {
+  useFrame(({ clock, pointer }, delta) => {
     if (reduced) return;
     const t = clock.getElapsedTime() % 8;
     setPhase(t < 3 ? 0 : t < 4.5 ? 1 : 2);
     if (group.current) {
-      group.current.rotation.y = Math.sin(clock.getElapsedTime() * 0.4) * 0.3;
+      // gentle cinematic sway instead of playful float
+      group.current.rotation.y += (pointer.x * 0.22 + Math.sin(t * 0.3) * 0.08 - group.current.rotation.y) * delta * 2;
+      group.current.rotation.x += (pointer.y * -0.1 - group.current.rotation.x) * delta * 2;
     }
   });
 
   return (
     <group ref={group} scale={mobile ? 0.8 : 1} position={[0, -0.2, 0]}>
-      <Float speed={1.2} floatIntensity={0.6}>
-        {/* Phone body */}
-        <mesh position={[0, 0, 0]}>
-          <boxGeometry args={[1.6, 3.1, 0.14]} />
-          <meshStandardMaterial color="#0c1a33" metalness={0.7} roughness={0.3} />
-        </mesh>
-        <mesh position={[0, 0, 0.075]}>
-          <planeGeometry args={[1.45, 2.95]} />
-          <meshBasicMaterial color="#0e7490" transparent opacity={0.25} />
-        </mesh>
+      {/* Phone body: glass front + brushed frame */}
+      <mesh>
+        <boxGeometry args={[1.6, 3.1, 0.14]} />
+        <meshStandardMaterial {...BODY} />
+      </mesh>
+      <mesh position={[0, 0, 0.075]}>
+        <planeGeometry args={[1.45, 2.95]} />
+        <meshPhysicalMaterial color="#0b2237" transparent opacity={0.55} roughness={0.12} metalness={0.1} />
+      </mesh>
+      <mesh position={[0, 1.36, 0.078]}>
+        <circleGeometry args={[0.03, 12]} />
+        <meshBasicMaterial color="#1e3a5f" />
+      </mesh>
 
-        {/* Holographic QR on screen */}
-        <QrGrid visible={phase === 0 || phase === 1} burst={phase === 1} />
-      </Float>
+      {/* Holographic QR on screen */}
+      <QrGrid visible={phase === 0 || phase === 1} burst={phase === 1} />
 
       {/* Laser scan bar */}
-      {phase === 0 && (
-        <ScanBeam />
-      )}
+      {phase === 0 && <ScanBeam />}
 
       {/* Particle burst after scanning */}
       {phase === 1 && <BurstParticles />}
@@ -52,28 +57,41 @@ function Phone() {
             { pos: [2.4, 0.4, -0.5] as const, label: 'AMOUNT', w: 1.4 },
             { pos: [-2.2, -1.1, -0.5] as const, label: 'NOTE', w: 1.3 },
           ].map(({ pos, label, w }, i) => (
-            <Float key={i} speed={2} floatIntensity={0.5}>
-              <mesh position={pos as unknown as [number, number, number]}>
-                <planeGeometry args={[w, 0.55]} />
-                <meshBasicMaterial color="#22d3ee" transparent opacity={0.16} />
-              </mesh>
-              <mesh position={pos as unknown as [number, number, number]}>
-                <planeGeometry args={[w, 0.55]} />
-                <meshBasicMaterial color={i === 1 ? '#34d399' : '#38bdf8'} wireframe transparent opacity={0.5} />
-              </mesh>
-            </Float>
+            <HoloCard key={i} position={pos as unknown as [number, number, number]} width={w} accent={i === 1 ? '#34d399' : '#38bdf8'} />
           ))}
-          {/* Alert shield - red for suspicious demo, green for clean */}
-          <Float speed={1.5} floatIntensity={0.7}>
-            <mesh position={[0, 2.1, 0]} rotation={[0, 0.3, 0]}>
-              <octahedronGeometry args={[0.42]} />
-              <meshBasicMaterial color="#34d399" wireframe transparent opacity={0.8} />
-            </mesh>
-          </Float>
+          {/* Result shield - green octahedron for a clean demo verdict */}
+          <mesh position={[0, 2.15, 0]} rotation={[0, 0.3, 0]}>
+            <octahedronGeometry args={[0.36]} />
+            <meshPhysicalMaterial color="#34d399" transparent opacity={0.7} roughness={0.2} metalness={0.3} />
+          </mesh>
         </>
       )}
 
       <DriftingParticles count={mobile ? 40 : 90} spread={10} color="#22d3ee" seed={21} speed={0.02} />
+    </group>
+  );
+}
+
+function HoloCard({ position, width, accent }: { position: [number, number, number]; width: number; accent: string }) {
+  const ref = useRef<Group>(null);
+  useFrame(({ clock }) => {
+    if (!ref.current || prefersReducedMotion()) return;
+    ref.current.position.y = position[1] + Math.sin(clock.getElapsedTime() * 0.9 + position[0]) * 0.05;
+  });
+  return (
+    <group ref={ref} position={position} rotation={[0, 0.12, 0]}>
+      <mesh>
+        <planeGeometry args={[width, 0.55]} />
+        <meshPhysicalMaterial color="#7dd3fc" transparent opacity={0.14} roughness={0.2} metalness={0.1} />
+      </mesh>
+      <mesh>
+        <planeGeometry args={[width, 0.55]} />
+        <meshBasicMaterial color={accent} wireframe transparent opacity={0.4} />
+      </mesh>
+      <mesh position={[width / 2 - 0.12, 0, 0.005]}>
+        <circleGeometry args={[0.045, 16]} />
+        <meshBasicMaterial color={accent} transparent opacity={0.9} />
+      </mesh>
     </group>
   );
 }
@@ -127,13 +145,13 @@ function ScanBeam() {
     if (ref.current) {
       const t = (clock.getElapsedTime() % 3) / 3;
       ref.current.position.y = 1.4 - t * 2.8;
-      (ref.current.material as any).opacity = 0.85;
+      (ref.current.material as Mesh['material'] & { opacity: number }).opacity = 0.85;
     }
   });
   return (
     <mesh ref={ref} position={[0, 0, 0.16]}>
       <planeGeometry args={[1.5, 0.045]} />
-      <meshBasicMaterial color="#f87171" transparent opacity={0.85} />
+      <meshBasicMaterial color="#f87171" transparent opacity={0.85} blending={AdditiveBlending} depthWrite={false} />
     </mesh>
   );
 }
@@ -159,6 +177,7 @@ function BurstParticles() {
 }
 
 export default function ScannerScene() {
+  const mobile = useIsMobile();
   return (
     <Canvas
       camera={{ position: [0, 0, 7.5], fov: 46 }}
@@ -166,8 +185,13 @@ export default function ScannerScene() {
       gl={{ antialias: true, alpha: true }}
       style={{ position: 'absolute', inset: 0 }}
     >
-      <ambientLight intensity={0.6} />
-      <pointLight position={[3, 4, 5]} intensity={0.8} color="#22d3ee" />
+      <color attach="background" args={['#05070d']} />
+      <fog attach="fog" args={['#05070d', 8, 17]} />
+      <ambientLight intensity={0.4} />
+      {/* Key light from upper left, cool rim from behind right */}
+      <spotLight position={[-4, 5, 5]} angle={0.55} penumbra={0.8} intensity={2.2} color="#38bdf8" />
+      <spotLight position={[4, 1, -3]} angle={0.6} penumbra={0.9} intensity={1.2} color="#8b7cf6" />
+      <pointLight position={[3, 4, 5]} intensity={0.5} color="#22d3ee" />
       <Phone />
     </Canvas>
   );

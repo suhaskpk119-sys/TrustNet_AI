@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { AdditiveBlending, BufferGeometry, Float32BufferAttribute, Quaternion, Vector3 } from 'three';
+import { AdditiveBlending, BufferGeometry, DoubleSide, Float32BufferAttribute, Quaternion, Vector3 } from 'three';
 import type { Group, Mesh, Points as ThreePoints } from 'three';
 import { DriftingParticles, useIsMobile, prefersReducedMotion } from './shared';
 
@@ -93,9 +93,76 @@ function Earth() {
         <lineBasicMaterial color="#22d3ee" transparent opacity={0.13} />
       </lineSegments>
 
+      {!mobile && <MetallicShield />}
+      {!mobile && <BrainCore />}
+
       <OrbitRing tilt={Math.PI / 2.35} speed={0.12} color="#22d3ee" radius={3.1} />
       <OrbitRing tilt={Math.PI / 1.85} speed={-0.08} color="#8b7cf6" radius={3.55} />
       <DriftingParticles count={mobile ? 60 : 160} spread={13} color="#38bdf8" seed={7} speed={0.015} />
+    </group>
+  );
+}
+
+/* Small metallic shield crest floating in front of the globe (protection motif) */
+function MetallicShield() {
+  const ref = useRef<Group>(null);
+  useFrame(({ clock, pointer }) => {
+    if (!ref.current || prefersReducedMotion()) return;
+    const t = clock.getElapsedTime();
+    ref.current.rotation.y = Math.sin(t * 0.35) * 0.3;
+    ref.current.rotation.x = pointer.y * -0.08;
+    ref.current.position.y = -1.35 + Math.sin(t * 0.7) * 0.045;
+  });
+  return (
+    <group ref={ref} position={[0, -1.35, 1.4]} scale={0.62}>
+      <mesh position={[0, 0.1, 0]} scale={[1.15, 1.4, 0.34]}>
+        <cylinderGeometry args={[1, 1, 1, 32, 1, false, 0, Math.PI]} />
+        <meshStandardMaterial color="#8ea3b8" metalness={0.92} roughness={0.26} side={DoubleSide} />
+      </mesh>
+      <mesh position={[0, 0.1, 0.004]} scale={[1.0, 1.26, 0.3]}>
+        <cylinderGeometry args={[1, 1, 1, 32, 1, false, 0, Math.PI]} />
+        <meshStandardMaterial color="#0b1526" metalness={0.6} roughness={0.35} side={DoubleSide} />
+      </mesh>
+      {/* central lock keyway */}
+      <mesh position={[0, 0.2, 0.24]}>
+        <cylinderGeometry args={[0.07, 0.07, 0.05, 18]} />
+        <meshStandardMaterial color="#22d3ee" metalness={0.4} roughness={0.3} emissive="#0e7490" emissiveIntensity={0.6} />
+      </mesh>
+    </group>
+  );
+}
+
+/* Holographic AI brain: neural points inside a translucent glass shell, upper hemisphere */
+function BrainCore() {
+  const ref = useRef<Group>(null);
+  const count = 90;
+  const positions = useMemo(() => {
+    const arr = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      const phi = Math.acos(1 - (2 * (i + 0.5)) / count);
+      const th = Math.PI * (1 + Math.sqrt(5)) * i;
+      const r = 0.62;
+      arr[i * 3] = r * Math.sin(phi) * Math.cos(th);
+      arr[i * 3 + 1] = r * Math.cos(phi);
+      arr[i * 3 + 2] = r * Math.sin(phi) * Math.sin(th);
+    }
+    return arr;
+  }, []);
+  useFrame((_, delta) => {
+    if (ref.current && !prefersReducedMotion()) ref.current.rotation.y += delta * 0.3;
+  });
+  return (
+    <group ref={ref} position={[0, 1.45, 0.9]}>
+      <mesh>
+        <sphereGeometry args={[0.7, 32, 32]} />
+        <meshPhysicalMaterial color="#38bdf8" transparent opacity={0.12} roughness={0.15} metalness={0.2} />
+      </mesh>
+      <points>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[positions, 3]} />
+        </bufferGeometry>
+        <pointsMaterial color="#7dd3fc" size={0.045} transparent opacity={0.9} sizeAttenuation depthWrite={false} blending={AdditiveBlending} />
+      </points>
     </group>
   );
 }
@@ -141,7 +208,9 @@ export default function HomeScene() {
       gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
       style={{ position: 'absolute', inset: 0 }}
     >
-      <ambientLight intensity={0.5} />
+      <ambientLight intensity={0.35} />
+      <spotLight position={[-4, 6, 5]} angle={0.55} penumbra={0.85} intensity={1.8} color="#38bdf8" />
+      <pointLight position={[4, -2, 4]} intensity={0.7} color="#8b7cf6" />
       <Earth />
     </Canvas>
   );

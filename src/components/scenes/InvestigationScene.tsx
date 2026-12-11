@@ -1,6 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { Float } from '@react-three/drei';
 import { BufferGeometry, Float32BufferAttribute } from 'three';
 import type { Group, Mesh } from 'three';
 import { DriftingParticles, useIsMobile, prefersReducedMotion } from './shared';
@@ -9,21 +8,20 @@ function InvestigationFile() {
   const ref = useRef<Group>(null);
   useFrame(({ clock }, delta) => {
     if (!ref.current || prefersReducedMotion()) return;
-    ref.current.rotation.y = Math.sin(clock.getElapsedTime() * 0.35) * 0.35;
+    ref.current.rotation.y += (Math.sin(clock.getElapsedTime() * 0.35) * 0.35 - ref.current.rotation.y) * delta * 2;
+    ref.current.position.y = 0.4 + Math.sin(clock.getElapsedTime() * 0.6) * 0.03;
   });
   return (
     <group ref={ref} position={[0, 0.4, 0]}>
-      <Float speed={1.1} floatIntensity={0.5}>
-        {/* File folder */}
-        <mesh rotation={[0.15, 0, 0]}>
-          <boxGeometry args={[2.4, 3.2, 0.14]} />
-          <meshStandardMaterial color="#0c1a33" metalness={0.55} roughness={0.35} emissive="#22d3ee" emissiveIntensity={0.12} />
-        </mesh>
-        <mesh position={[0, 1.5, 0.09]} rotation={[0.15, 0, 0]}>
-          <boxGeometry args={[2.4, 0.5, 0.05]} />
-          <meshBasicMaterial color="#22d3ee" transparent opacity={0.25} />
-        </mesh>
-      </Float>
+      {/* File folder */}
+      <mesh rotation={[0.15, 0, 0]}>
+        <boxGeometry args={[2.4, 3.2, 0.14]} />
+        <meshStandardMaterial color="#0c1a33" metalness={0.55} roughness={0.35} emissive="#22d3ee" emissiveIntensity={0.12} />
+      </mesh>
+      <mesh position={[0, 1.5, 0.09]} rotation={[0.15, 0, 0]}>
+        <boxGeometry args={[2.4, 0.5, 0.05]} />
+        <meshBasicMaterial color="#22d3ee" transparent opacity={0.25} />
+      </mesh>
     </group>
   );
 }
@@ -39,8 +37,13 @@ function EvidenceCard({
   selected: boolean;
   onSelect: () => void;
 }) {
+  const ref = useRef<Group>(null);
+  useFrame(({ clock }) => {
+    if (!ref.current || prefersReducedMotion()) return;
+    ref.current.position.y = position[1] + Math.sin(clock.getElapsedTime() * 0.8 + position[0]) * 0.04;
+  });
   return (
-    <Float speed={1.6} floatIntensity={0.6}>
+    <group ref={ref}>
       <mesh
         position={position}
         rotation={[0, -0.3, 0]}
@@ -52,14 +55,14 @@ function EvidenceCard({
         onPointerOut={() => (document.body.style.cursor = 'default')}
       >
         <boxGeometry args={[1.1, 0.75, 0.05]} />
-        <meshBasicMaterial color={color} transparent opacity={selected ? 0.4 : 0.18} />
+        <meshPhysicalMaterial color={color} transparent opacity={selected ? 0.35 : 0.16} roughness={0.2} metalness={0.1} />
       </mesh>
       <mesh position={position} rotation={[0, -0.3, 0]}>
         <boxGeometry args={[1.1, 0.75, 0.05]} />
         <meshBasicMaterial color={color} wireframe transparent opacity={selected ? 0.9 : 0.45} />
       </mesh>
       {selected && <ScanBeam position={position} color={color} />}
-    </Float>
+    </group>
   );
 }
 
@@ -153,8 +156,9 @@ export default function InvestigationScene() {
         style={{ position: 'absolute', inset: 0 }}
         onPointerMissed={() => setSelected(-1)}
       >
-        <ambientLight intensity={0.55} />
-        <pointLight position={[0, 4, 5]} intensity={0.7} color="#38bdf8" />
+        <ambientLight intensity={0.35} />
+        <spotLight position={[-4, 5, 5]} angle={0.55} penumbra={0.85} intensity={2} color="#38bdf8" />
+        <pointLight position={[4, -2, 4]} intensity={0.8} color="#8b7cf6" />
         <InvestigationFile />
         {cards.map((c, i) => (
           <EvidenceCard

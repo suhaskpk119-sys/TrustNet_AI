@@ -106,15 +106,27 @@ function Stream({ nodes }: { nodes: Node[] }) {
   );
 }
 
+function NetworkWorld({ nodes, selected, setSelected, mobile }: { nodes: Node[]; selected: Node | null; setSelected: (node: Node | null) => void; mobile: boolean }) {
+  const group = useRef<Group>(null);
+  useFrame((_, delta) => {
+    if (group.current && !prefersReducedMotion()) group.current.rotation.y += delta * 0.06;
+  });
+  return (
+    <group ref={group}>
+      <Edges nodes={nodes} dimmed={!!selected} />
+      {nodes.map((n, i) => (
+        <NetworkNode key={i} node={n} selected={selected === n} onSelect={setSelected} />
+      ))}
+      <Stream nodes={nodes} />
+      <DriftingParticles count={mobile ? 40 : 100} spread={20} color="#38bdf8" seed={55} speed={0.012} />
+    </group>
+  );
+}
+
 export default function NetworkScene() {
   const mobile = useIsMobile();
   const nodes = useMemo(() => makeNodes(mobile ? 24 : 40), [mobile]);
   const [selected, setSelected] = useState<Node | null>(null);
-  const group = useRef<Group>(null);
-
-  useFrame((_, delta) => {
-    if (group.current && !prefersReducedMotion()) group.current.rotation.y += delta * 0.06;
-  });
 
   return (
     <div className="absolute inset-0">
@@ -126,14 +138,7 @@ export default function NetworkScene() {
         onPointerMissed={() => setSelected(null)}
       >
         <ambientLight intensity={0.5} />
-        <group ref={group}>
-          <Edges nodes={nodes} dimmed={!!selected} />
-          {nodes.map((n, i) => (
-            <NetworkNode key={i} node={n} selected={selected === n} onSelect={setSelected} />
-          ))}
-          <Stream nodes={nodes} />
-        </group>
-        <DriftingParticles count={mobile ? 40 : 100} spread={20} color="#38bdf8" seed={55} speed={0.012} />
+        <NetworkWorld nodes={nodes} selected={selected} setSelected={setSelected} mobile={mobile} />
       </Canvas>
 
       {selected && (

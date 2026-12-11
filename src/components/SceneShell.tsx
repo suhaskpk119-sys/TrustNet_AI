@@ -9,6 +9,8 @@ export function kindForPath(path: string): PageSceneKind {
   if (path.startsWith('/after-fraud')) return 'forensics';
   if (path.startsWith('/graph')) return 'network';
   if (path.startsWith('/incidents')) return 'investigation';
+  if (path.startsWith('/dashboard')) return 'database';
+  if (path.startsWith('/support')) return 'support';
   if (path.startsWith('/settings') || path.startsWith('/about')) return 'gateway';
   return 'network';
 }

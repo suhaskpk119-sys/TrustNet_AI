@@ -7,8 +7,10 @@ const ForensicsScene = lazy(() => import('./ForensicsScene'));
 const NetworkScene = lazy(() => import('./NetworkScene'));
 const InvestigationScene = lazy(() => import('./InvestigationScene'));
 const GatewayScene = lazy(() => import('./GatewayScene'));
+const DatabaseScene = lazy(() => import('./DatabaseScene'));
+const SupportScene = lazy(() => import('./SupportScene'));
 
-export type PageSceneKind = 'home' | 'scanner' | 'forensics' | 'network' | 'investigation' | 'gateway';
+export type PageSceneKind = 'home' | 'scanner' | 'forensics' | 'network' | 'investigation' | 'gateway' | 'database' | 'support';
 
 function Fallback() {
   return <div className="absolute inset-0 bg-navy-900" />;
@@ -40,6 +42,8 @@ export function PageScene({ kind }: { kind: PageSceneKind }) {
         {kind === 'network' && <NetworkScene />}
         {kind === 'investigation' && <InvestigationScene />}
         {kind === 'gateway' && <GatewayScene />}
+        {kind === 'database' && <DatabaseScene />}
+        {kind === 'support' && <SupportScene />}
       </Suspense>
     </div>
   );

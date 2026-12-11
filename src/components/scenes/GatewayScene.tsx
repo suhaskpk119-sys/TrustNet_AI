@@ -1,131 +1,137 @@
 import { useMemo, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { Float } from '@react-three/drei';
-import { AdditiveBlending } from 'three';
-import type { Group, Mesh, Points as ThreePoints } from 'three';
+import { DoubleSide, AdditiveBlending } from 'three';
+import type { Group, Mesh, PointLight } from 'three';
 import { DriftingParticles, useIsMobile, prefersReducedMotion } from './shared';
 
-function Shield() {
-  const group = useRef<Group>(null);
-  const mobile = useIsMobile();
-  const reduced = prefersReducedMotion();
+const METAL = { color: '#8ea3b8', metalness: 0.92, roughness: 0.26 } as const;
 
-  useFrame(({ clock }, delta) => {
-    if (!group.current) return;
-    if (!reduced) group.current.rotation.y += delta * 0.35;
-    const s = 1 + Math.sin(clock.getElapsedTime() * 1.2) * 0.02;
-    group.current.scale.setScalar(s * (mobile ? 0.8 : 1));
+function GatewayGroup({ mobile }: { mobile: boolean }) {
+  const group = useRef<Group>(null);
+  useFrame(({ clock, pointer }) => {
+    if (!group.current || prefersReducedMotion()) return;
+    const t = clock.getElapsedTime();
+    group.current.rotation.y += Math.sin(t * 0.22) * 0.00045;
+    group.current.rotation.x += (pointer.y * -0.07 - group.current.rotation.x) * 0.02;
   });
 
   return (
-    <group ref={group}>
-      {/* Shield body (extruded shape approximation) */}
-      <mesh>
-        <cylinderGeometry args={[0, 1.35, 2.4, 3, 1]} />
-        <meshStandardMaterial color="#0c1a33" metalness={0.75} roughness={0.25} emissive="#22d3ee" emissiveIntensity={0.18} />
+    <group ref={group} position={[0, -0.2, 0]}>
+      {/* Metallic shield crest: two nested half-cylinder shells */}
+      <mesh position={[0, 0.35, 0]} scale={[1.45, 1.75, 0.42]}>
+        <cylinderGeometry args={[1, 1, 1, 32, 1, false, 0, Math.PI]} />
+        <meshStandardMaterial {...METAL} side={DoubleSide} />
       </mesh>
-      <mesh position={[0, 1.05, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[1.28, 0.08, 12, 48]} />
-        <meshStandardMaterial color="#0e7490" metalness={0.8} roughness={0.2} emissive="#22d3ee" emissiveIntensity={0.3} />
+      <mesh position={[0, 0.35, 0.005]} scale={[1.28, 1.58, 0.36]}>
+        <cylinderGeometry args={[1, 1, 1, 32, 1, false, 0, Math.PI]} />
+        <meshStandardMaterial color="#0b1526" metalness={0.6} roughness={0.35} side={DoubleSide} />
       </mesh>
-      {/* Inner glowing core */}
-      <mesh>
-        <octahedronGeometry args={[0.55]} />
-        <meshBasicMaterial color="#67e8f9" wireframe transparent opacity={0.85} />
+
+      {/* Central lock: machined shackle + body + subtle cyan keyway */}
+      <mesh position={[0, 1.02, 0.1]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.33, 0.07, 20, 48, Math.PI]} />
+        <meshStandardMaterial {...METAL} />
       </mesh>
-      <RotatingRings />
-      <AuthParticles />
+      <mesh position={[0, 0.55, 0.1]}>
+        <boxGeometry args={[0.52, 0.6, 0.26]} />
+        <meshStandardMaterial {...METAL} />
+      </mesh>
+      <mesh position={[0, 0.58, 0.24]}>
+        <cylinderGeometry args={[0.065, 0.065, 0.05, 20]} />
+        <meshStandardMaterial color="#22d3ee" metalness={0.4} roughness={0.3} emissive="#0e7490" emissiveIntensity={0.55} />
+      </mesh>
+
+      {/* Two gyroscopic holographic rings, tilted and counter-rotating */}
+      <RotatingRing radius={2.1} tilt={[1.15, 0, 0.35]} speed={0.14} color="#22d3ee" opacity={0.5} />
+      <RotatingRing radius={2.55} tilt={[1.05, 0, -0.5]} speed={-0.1} color="#8b7cf6" opacity={0.35} mobile={mobile} />
+
+      {!mobile && <AuthParticles />}
+      <ScannerLight />
     </group>
   );
 }
 
-function RotatingRings() {
-  const r1 = useRef<Mesh>(null);
-  const r2 = useRef<Mesh>(null);
-  const r3 = useRef<Mesh>(null);
-  useFrame(({ clock }, delta) => {
-    if (r1.current) r1.current.rotation.z += delta * 0.5;
-    if (r2.current) r2.current.rotation.z -= delta * 0.3;
-    if (r3.current) r3.current.rotation.z += delta * 0.2;
+function RotatingRing({
+  radius,
+  tilt,
+  speed,
+  color,
+  opacity,
+  mobile,
+}: {
+  radius: number;
+  tilt: [number, number, number];
+  speed: number;
+  color: string;
+  opacity: number;
+  mobile?: boolean;
+}) {
+  const ref = useRef<Group>(null);
+  useFrame((_, delta) => {
+    if (ref.current && !prefersReducedMotion()) ref.current.rotation.z += delta * speed;
   });
   return (
-    <group>
-      <mesh ref={r1} rotation={[Math.PI / 2.1, 0, 0]}>
-        <torusGeometry args={[2.2, 0.015, 8, 128]} />
-        <meshBasicMaterial color="#22d3ee" transparent opacity={0.55} />
-      </mesh>
-      <mesh ref={r2} rotation={[Math.PI / 1.7, 0.4, 0]}>
-        <torusGeometry args={[2.6, 0.01, 8, 128]} />
-        <meshBasicMaterial color="#8b7cf6" transparent opacity={0.4} />
-      </mesh>
-      <mesh ref={r3} rotation={[Math.PI / 2.6, 0, 0.3]}>
-        <torusGeometry args={[3.0, 0.008, 8, 128]} />
-        <meshBasicMaterial color="#38bdf8" transparent opacity={0.3} />
-      </mesh>
+    <group rotation={tilt}>
+      <group ref={ref}>
+        <mesh>
+          <torusGeometry args={[radius, 0.014, 8, 128]} />
+          <meshBasicMaterial color={color} transparent opacity={opacity} />
+        </mesh>
+        {!mobile && (
+          <mesh position={[radius, 0, 0]}>
+            <sphereGeometry args={[0.05, 10, 10]} />
+            <meshBasicMaterial color={color} transparent opacity={0.85} />
+          </mesh>
+        )}
+      </group>
     </group>
   );
 }
 
 function AuthParticles() {
-  const ref = useRef<ThreePoints>(null);
-  const positions = useMemo(() => {
-    const n = 90;
-    const arr = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) {
-      // particles spiralling toward the shield (authentication stream)
-      const a = i * 0.7;
-      const r = 3.5 - (i % 30) * 0.11;
-      arr[i * 3] = Math.cos(a) * r;
-      arr[i * 3 + 1] = Math.sin(a * 2) * 1.6;
-      arr[i * 3 + 2] = Math.sin(a) * r;
-    }
-    return arr;
-  }, []);
+  const ref = useRef<Group>(null);
   useFrame(({ clock }) => {
-    if (ref.current && !prefersReducedMotion()) {
-      ref.current.rotation.y = clock.getElapsedTime() * 0.25;
-    }
+    if (!ref.current || prefersReducedMotion()) return;
+    const t = clock.getElapsedTime();
+    ref.current.children.forEach((child, i) => {
+      const a = t * 0.25 + (i / ref.current!.children.length) * Math.PI * 2;
+      const r = 3.4 - ((t * 0.12 + i * 0.31) % 2.6);
+      child.position.set(Math.cos(a) * r, (t * 0.18 + i * 0.5) % 5 - 2.2, Math.sin(a) * r);
+      (child as Mesh & { material: { opacity: number } }).material.opacity = 0.5 * (r / 3.4);
+    });
   });
   return (
-    <points ref={ref}>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
-      </bufferGeometry>
-      <pointsMaterial color="#67e8f9" size={0.045} transparent opacity={0.75} sizeAttenuation depthWrite={false} blending={AdditiveBlending} />
-    </points>
+    <group ref={ref}>
+      {Array.from({ length: 26 }, (_, i) => (
+        <mesh key={i}>
+          <sphereGeometry args={[0.032, 6, 6]} />
+          <meshBasicMaterial color="#67e8f9" transparent opacity={0.5} blending={AdditiveBlending} depthWrite={false} />
+        </mesh>
+      ))}
+    </group>
   );
 }
 
-function Portal() {
-  const ref = useRef<Mesh>(null);
+function ScannerLight() {
+  const light = useRef<PointLight>(null);
   useFrame(({ clock }) => {
-    if (!ref.current || prefersReducedMotion()) return;
-    (ref.current.material as any).opacity = 0.1 + Math.abs(Math.sin(clock.getElapsedTime() * 0.6)) * 0.08;
+    if (!light.current || prefersReducedMotion()) return;
+    light.current.intensity = 1.4 + Math.sin(clock.getElapsedTime() * 0.9) * 0.5;
   });
-  return (
-    <mesh position={[0, 0, -3]} ref={ref}>
-      <circleGeometry args={[3.6, 64]} />
-      <meshBasicMaterial color="#22d3ee" transparent opacity={0.12} />
-    </mesh>
-  );
+  return <pointLight ref={light} position={[0, 0, 3]} intensity={1.6} color="#22d3ee" distance={12} decay={2} />;
 }
 
 export default function GatewayScene() {
+  const mobile = useIsMobile();
   return (
-    <Canvas
-      camera={{ position: [0, 0, 8], fov: 48 }}
-      dpr={[1, 1.5]}
-      gl={{ antialias: true, alpha: true }}
-      style={{ position: 'absolute', inset: 0 }}
-    >
-      <ambientLight intensity={0.5} />
-      <pointLight position={[4, 4, 6]} intensity={0.9} color="#22d3ee" />
-      <pointLight position={[-4, -2, 4]} intensity={0.4} color="#8b7cf6" />
-      <Portal />
-      <Float speed={1.2} floatIntensity={0.4}>
-        <Shield />
-      </Float>
-      <DriftingParticles count={70} spread={16} color="#38bdf8" seed={99} speed={0.015} />
+    <Canvas camera={{ position: [0, 0.8, 6.4], fov: 42 }} dpr={[1, 1.5]} gl={{ antialias: true, alpha: true }} style={{ position: 'absolute', inset: 0 }}>
+      <color attach="background" args={['#05070d']} />
+      <fog attach="fog" args={['#05070d', 7, 16]} />
+      <ambientLight intensity={0.35} />
+      <spotLight position={[-5, 6, 4]} angle={0.5} penumbra={0.8} intensity={2.2} color="#38bdf8" />
+      <spotLight position={[5, -3, 3]} angle={0.6} penumbra={0.9} intensity={1.1} color="#8b7cf6" />
+      <GatewayGroup mobile={mobile} />
+      {!mobile && <DriftingParticles count={70} spread={16} color="#1e4a6b" seed={90} speed={0.01} />}
     </Canvas>
   );
 }
