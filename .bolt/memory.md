@@ -2,38 +2,34 @@
 
 ## Product intent & audience
 
-- **TRUSTNET AI** — a fintech cybersecurity platform for checking and reporting financial fraud, built for a college hackathon presentation and live demo.
-- Two core workflows sharing one database: **Before Fraud** (pre-transaction checks: UPI ID, QR code, phone, URL, message analysis) and **After Fraud** (incident registration, evidence upload with OCR, identifier extraction, timeline, PDF complaint-assistance report).
-- Shared intelligence: identifiers found in incidents are matched across historical records to reveal connections ("possible shared indicators").
-- Audience: hackathon judges/demo viewers; must be demo-ready with synthetic seed data out of the box.
+- **TRUSTNET AI** — fintech cybersecurity platform for checking and reporting financial fraud, built for a college hackathon demo; must be demo-ready with synthetic seed data.
+- Two core workflows sharing one database: **Before Fraud** (UPI ID, QR code, phone, URL, message checks) and **After Fraud** (incident registration, evidence upload with OCR, identifier extraction, timeline, PDF complaint-assistance report).
+- Shared intelligence: identifiers matched across incidents reveal connections ("possible shared indicators"), always labeled synthetic.
 
 ## Brand personality & voice
 
-- Futuristic, premium "AI-powered financial cybersecurity command centre" feel; memorable first impression.
-- Professional, trustworthy, and easy to understand — disclaimers and limitations stated plainly; never claims official police/government status.
-- Careful, non-accusatory language: shared identifiers indicate matches only, never guilt or coordination.
+- Futuristic, premium "AI-powered financial cybersecurity command centre"; trustworthy, plain about limitations, never claims official police/government status.
+- Non-accusatory language: identifier matches indicate similarity only, never guilt.
 
 ## Visual design & UX direction
 
-- React 18 + TypeScript + Vite, Tailwind CSS, lucide-react icons, `@/` path alias, Supabase for auth/DB/RLS.
-- 3D hero: interactive financial network globe (React Three Fiber + Drei, older R3F line compatible with React 18); lazy-loaded and optimized so 3D never blocks functionality.
-- 3D intelligence graph page with node selection, type filters, search, legend, and empty states when no relationships exist.
-- Charts (risk distribution, activity) on the dashboard from live DB data.
-- UX patterns: responsive layout, smooth page transitions, toasts, loading/success/error/empty states, searchable filterable tables, accessible controls, mobile-optimized.
-- Legal/disclaimer content appears in landing footer and PDF report; PDF titled "TRUSTNET AI – Complaint Assistance Report – For User Review" with timestamp, tables, page numbers, evidence filenames + verification status.
+- React 18 + TypeScript + Vite, Tailwind, lucide-react, `@/` alias, Supabase auth/DB/storage, Framer Motion for page transitions.
+- **Page-specific 3D background system** (React Three Fiber + Drei): a shared `PageScene` loader lazy-loads exactly one unique scene per route — Home (rotating digital Earth, blue network nodes, red threat markers with scanning rings, data particles), Login/Registration (3D shield + rotating rings + auth particles + portal), Before Fraud (floating smartphone with holographic QR, laser scan, particle dissolve, floating UPI cards, ~8s loop), After Fraud (evidence docs drifting into central AI analysis core, forming timeline), Incident details (floating case file, clickable holographic evidence cards, scan beam, roaming magnifying glass, relationship lines), Dashboard/Graph (interactive 3D fraud network — red suspicious vs blue entity nodes, clickable nodes showing labeled fictional demo cases, data streams). Old single globe component removed.
+- Scenes: pointer-events disabled behind content (except intentionally clickable demo nodes), reduced particle counts on mobile, static-grid fallback for reduced-motion users, cross-page transitions via Framer Motion; glassmorphism panels reveal the 3D scene.
+- Design language: dark navy/black atmosphere, electric blue, cyan, violet, red highlights; shared across all scenes so pages feel like distinct "rooms in one universe."
+- UX patterns: responsive layout, toasts, loading/success/error/empty states, searchable filterable tables, accessible controls; PDF report titled "TRUSTNET AI – Complaint Assistance Report – For User Review."
 
 ## Decisions, constraints & rationale
 
-- Runs fully on Supabase (managed Postgres + auth + storage) instead of the originally requested Python/FastAPI backend — client-side JS handles OCR, QR parsing, PDF generation, and identifier extraction; DB accessed via Supabase client.
-- 7 tables with row-level security; evidence not exposed via public URLs; uploaded files never executed; suspicious URLs not auto-opened.
-- Synthetic seed data as SQL migration: 6 fictional incidents (fictional UPI IDs, phone numbers, example-domain URLs) demonstrating repeated, unique, and unmatched identifiers plus co-occurrence links; all labeled synthetic.
-- Auth: Supabase-managed registration/login/sessions; passwords never stored in memory; PDF generation client-side and downloadable from incident detail page.
-- Known prototype limitations: seeded incidents deletable by any signed-in user; no browser E2E testing done yet; README still pending.
-- Build and typecheck both pass; avoid fake/simulated backend results — surface real limitations instead.
+- Supabase replaces originally requested Python/FastAPI backend; OCR, QR parsing, PDF generation, identifier extraction all client-side.
+- 7 tables with RLS; evidence not public; uploads never executed; suspicious URLs not auto-opened. Auth via Supabase sessions; passwords never held in memory.
+- Seed data as SQL migration: 6 fictional incidents demonstrating repeated/unique/unmatched identifiers plus co-occurrence links; all demo 3D visuals also use clearly labeled synthetic data.
+- Typecheck and build pass after the 3D scenes work; avoided `require('three')` (ESM incompatibility) in favor of proper THREE imports.
+- Known limitations: seeded incidents deletable by any signed-in user; 3D scenes verified by build only, not visually in a browser; no E2E testing; README pending.
 
 ## Open questions & assumptions
 
-- Whether Supabase-based architecture fully satisfies the hackathon spec's FastAPI/SQLAlchemy stack requirement — confirm with user/judges.
-- Production hardening (admin-only deletion of seeds, rate limits, CSRF specifics, file-upload edge cases) documented but not implemented; needs a security checklist before real deployment.
-- OCR quality/limits for varied evidence formats (images, PDFs, text/CSV) unverified in real browser usage.
-- Full end-to-end flow (register incident → upload → analyze → graph → PDF) not yet clicked through; verify in a live session.
+- Whether Supabase architecture satisfies the hackathon spec's FastAPI/SQLAlchemy requirement — confirm with user/judges.
+- Visual quality/performance of the six 3D scenes unverified in a live browser (mobile particle counts, transition smoothness, WebGL load) — needs a scroll-through review.
+- Production hardening (admin-only deletion, rate limits, upload edge cases) documented but unimplemented.
+- OCR quality across varied evidence formats unverified in real usage.
