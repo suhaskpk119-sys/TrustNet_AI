@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
+import { SceneShell } from '@/components/SceneShell';
 
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -45,7 +46,7 @@ export function AppLayout() {
   const initials = (user?.email ?? 'U').slice(0, 2).toUpperCase();
 
   return (
-    <div className="min-h-screen bg-navy-900 grid-bg">
+    <SceneShell>
       <header className="sticky top-0 z-40 glass-strong border-b border-white/10">
         <div className="section-pad h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
@@ -123,6 +124,6 @@ export function AppLayout() {
           <p>Independent prototype. Not affiliated with any bank, government agency or police system.</p>
         </div>
       </footer>
-    </div>
+    </SceneShell>
   );
 }

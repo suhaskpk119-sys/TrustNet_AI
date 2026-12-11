@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ShieldCheck, Mail, Lock, Loader2, UserPlus, LogIn, Network } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/components/Toast';
+import { PageScene } from '@/components/scenes/PageScene';
 
 export default function Login() {
   const [params] = useSearchParams();
@@ -43,8 +44,9 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-navy-900 grid-bg flex flex-col">
-      <div className="flex-1 flex items-center justify-center section-pad py-12">
+    <div className="min-h-screen bg-navy-900 flex flex-col relative">
+      <PageScene kind="gateway" />
+      <div className="flex-1 flex items-center justify-center section-pad py-12 relative z-10">
         <div className="w-full max-w-md">
           <Link to="/" className="flex items-center justify-center gap-2.5 mb-8">
             <span className="w-10 h-10 rounded-lg bg-gradient-to-br from-cyan-500 to-sky-600 flex items-center justify-center shadow-glow-sm">

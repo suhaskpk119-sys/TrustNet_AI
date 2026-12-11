@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { Suspense } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ShieldCheck,
@@ -19,10 +19,7 @@ import {
   Share2,
 } from 'lucide-react';
 import { TiltCard } from '@/components/TiltCard';
-
-const IntelligenceGlobe = lazy(() =>
-  import('@/components/IntelligenceGlobe').then((m) => ({ default: m.IntelligenceGlobe })),
-);
+import { PageScene } from '@/components/scenes/PageScene';
 
 function GlobeFallback() {
   return (
@@ -105,7 +102,9 @@ export default function Landing() {
 
           <div className="relative h-[380px] sm:h-[460px] lg:h-[560px]">
             <Suspense fallback={<GlobeFallback />}>
-              <IntelligenceGlobe />
+              <div className="absolute inset-0 -z-10">
+                <PageScene kind="home" />
+              </div>
             </Suspense>
             <div className="absolute top-6 left-2 sm:left-6 glass rounded-xl px-3.5 py-2.5 animate-slide-up" style={{ animationDelay: '200ms' }}>
               <p className="text-[10px] uppercase tracking-wider text-slate-500">Fraud detection</p>
